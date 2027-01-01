@@ -3,8 +3,8 @@
  * taken from the live fixture run and the operator smoke (key day steps 4 and 7),
  * scaled 1:10 (1 ms here = 10 ms live). It proves the shape of the critical path:
  *
- *  - the fetch runs alongside the claim and the budget check, both VMs are
- *    created the moment those pass, and the harness command (forge, fence,
+ *  - both VMs are created once the budget check passes and the fetch starts,
+ *    all while the claim is still in flight, and the harness command (forge, fence,
  *    probe) is running before any input is written;
  *  - every input is written before the go file, and no repo byte reaches the VM
  *    before the harness has started;
@@ -151,6 +151,8 @@ class TimedProvider implements SandboxProvider {
 
 class SlowStore extends MemoryStore {
   persistedAt = -1;
+  claimDoneAt = -1;
+  budgetDoneAt = -1;
   t0 = 0;
   override async findCached(subject: string, sha: string) {
     await sleep(L.cache);
@@ -158,10 +160,12 @@ class SlowStore extends MemoryStore {
   }
   override async claimRun(...a: Parameters<MemoryStore["claimRun"]>) {
     await sleep(L.claim);
+    this.claimDoneAt = Date.now() - this.t0;
     return super.claimRun(...a);
   }
   override async chargeBudget(...a: Parameters<MemoryStore["chargeBudget"]>) {
     await sleep(L.budget);
+    if (this.budgetDoneAt < 0) this.budgetDoneAt = Date.now() - this.t0; // the check before the boot; the spend is charged again at the end
     return super.chargeBudget(...a);
   }
   override async saveReport(...a: Parameters<MemoryStore["saveReport"]>) {
@@ -185,7 +189,7 @@ test("pipeline timing: VMs boot and the forge comes up during resolve/fetch; kil
   const provider = new TimedProvider(t0);
   const store = new SlowStore();
   store.t0 = t0;
-  let fetchDoneAt = -1;
+  let fetchStartedAt = -1;
   const ff = fakeFetch([
     {
       match: "https://registry.npmjs.org/timing-fixture",
@@ -194,8 +198,8 @@ test("pipeline timing: VMs boot and the forge comes up during resolve/fetch; kil
     {
       match: tarballUrl,
       respond: async () => {
+        fetchStartedAt = Date.now() - t0;
         await sleep(L.fetch);
-        fetchDoneAt = Date.now() - t0;
         return bytes(tgz);
       },
     },
@@ -225,10 +229,14 @@ test("pipeline timing: VMs boot and the forge comes up during resolve/fetch; kil
   const firstInput = Math.min(...provider.marks.filter((m) => m.what.startsWith("detonate:write ")).map((m) => m.t));
   const goWrite = at("detonate:write /root/in/go");
   assert.ok(detCreate >= 0 && anaCreate >= 0);
-  // Boot right after the claim and the budget check (which ran alongside the fetch), never after verify / reach.
-  const bootDue = L.resolve + L.cache + Math.max(L.claim, L.budget);
-  assert.ok(Math.abs(detCreate - bootDue) <= 25 && Math.abs(anaCreate - bootDue) <= 25, `VMs created at ${detCreate} / ${anaCreate} ms, due at ${bootDue} ms`);
-  assert.ok(fetchDoneAt > 0 && fetchDoneAt <= bootDue + 15, `the fetch ran alongside the claim (${fetchDoneAt} ms)`);
+  // Order of events, not milliseconds since the start of the test: a slow first start on a busy machine moves every
+  // step by the same amount and is not what this test is about.
+  assert.ok(store.claimDoneAt > 0 && store.budgetDoneAt > 0);
+  // No VM before the budget check passes, and no waiting after it: both boot while the claim is still in flight,
+  // which is also before verify and reach.
+  assert.ok(detCreate >= store.budgetDoneAt && anaCreate >= store.budgetDoneAt, `no VM before the budget check passes (created at ${detCreate} / ${anaCreate} ms, passed at ${store.budgetDoneAt} ms)`);
+  assert.ok(detCreate < store.claimDoneAt && anaCreate < store.claimDoneAt, `VMs created at ${detCreate} / ${anaCreate} ms, while the claim was in flight (done at ${store.claimDoneAt} ms)`);
+  assert.ok(fetchStartedAt > 0 && fetchStartedAt < store.claimDoneAt, `the fetch ran alongside the claim (fetch started at ${fetchStartedAt} ms, claim done at ${store.claimDoneAt} ms)`);
   const idx = (pred: (m: Mark) => boolean) => provider.marks.findIndex(pred);
   assert.ok(
     idx((m) => m.what === "detonate:run bash /opt/cr/bin/cr-detonate.sh") < idx((m) => m.what.startsWith("detonate:write ")),
