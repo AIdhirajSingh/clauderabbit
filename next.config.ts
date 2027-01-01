@@ -6,14 +6,9 @@ const nextConfig: NextConfig = {
   // Hide the on-screen dev indicator/watermark (a clean preview surface; it never
   // shipped to production anyway, but the local preview is the demo surface).
   devIndicators: false,
-  // Inlines above-the-fold critical CSS and defers the rest, instead of a
-  // render-blocking <link> for the whole stylesheet — a real Lighthouse LCP
-  // finding on the homepage (two small render-blocking CSS chunks costing
-  // ~460ms of simulated-mobile LCP). Requires the `critters` devDependency.
   // inlineCss puts the App Router's stylesheet in the HTML itself (style-src already allows inline styles), so the
   // first paint waits on no CSS request: the v4 hero text is the mobile LCP element.
   experimental: {
-    optimizeCss: true,
     inlineCss: true,
   },
   // Pin the workspace root to THIS project so Turbopack doesn't infer it from a

@@ -16,36 +16,39 @@
     "template:build": "node sandbox/e2b/build.ts"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.29.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@sparticuz/chromium": "^149.0.0",
     "@supabase/ssr": "^0.8.0",
-    "@supabase/supabase-js": "^2.108.2",
+    "@supabase/supabase-js": "^2.121.0",
     "@vercel/oidc": "3.2.0",
     "ai": "7.0.128",
     "e2b": "2.56.0",
-    "next": "^16.2.9",
+    "next": "^16.5.3",
     "openai": "7.34.0",
     "postgres": "3.4.7",
-    "puppeteer-core": "^25.3.0",
-    "react": "^19.2.7",
-    "react-dom": "^19.2.7",
-    "semver": "6.3.1",
-    "zod": "^4.4.3"
+    "puppeteer-core": "^25.19.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "semver": "6.3.2",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.8",
-    "@types/node": "^26.0.1",
-    "@types/react": "^19.2.17",
-    "@types/react-dom": "^19.2.0",
-    "critters": "^0.0.23",
-    "d3-geo": "^3.1.1",
-    "eslint": "^10.5.0",
-    "eslint-config-next": "^16.2.9",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "d3-geo": "^3.1.2",
+    "eslint": "^10.17.0",
+    "eslint-config-next": "^16.5.3",
     "topojson-client": "^3.1.0",
     "typescript": "^6.0.3",
     "world-atlas": "^2.0.2"
   },
   "overrides": {
-    "postcss": "^8.5.10"
+    "postcss": "^8.5.23",
+    "e2b": {
+      "tar": "8.2.4",
+      "glob": "15.0.21"
+    }
   }
 }
