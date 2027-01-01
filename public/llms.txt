@@ -35,5 +35,6 @@ what was not verified.
 ## Pages
 
 - [Scan](https://clauderabbit.in/app)
+- [Questions and answers](https://clauderabbit.in/faq)
 - [Privacy Policy](https://clauderabbit.in/privacy)
 - [Terms of Service](https://clauderabbit.in/terms)
