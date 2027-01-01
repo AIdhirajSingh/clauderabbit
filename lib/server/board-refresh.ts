@@ -3,7 +3,8 @@
  * scan was scored under an older SCORE_RULES, or finished before CR_FRESH_SINCE, is stale; on a board read the server
  * rescans stale targets in the background (after the response), at their current
  * version, at most BOARD_REFRESH_CONCURRENCY scans running at once across the
- * whole service. Until a target's new scan lands the board shows its last result.
+ * whole service and at most BOARD_REFRESH_DAILY_MAX repeat scans in 24 hours, so
+ * visitors and bots opening the board cannot run up cost. Until a target's new scan lands the board shows its last result.
  * A rescan is an ordinary scan: the forge, the per-scan reset and every rail apply.
  */
 
@@ -13,7 +14,9 @@ import { freshSince } from "@/lib/engine/store";
 import type { ScanTarget } from "@/lib/engine/types";
 import { TEST_FIXTURE_REPO_RE } from "./public-lists";
 
-export const BOARD_REFRESH_CONCURRENCY = 5;
+export const BOARD_REFRESH_CONCURRENCY = 2;
+/** Repeat scans (a target that had a scan before) allowed in any 24 hours before the board stops starting more. */
+export const BOARD_REFRESH_DAILY_MAX = 10;
 
 /** The board's targets whose shown scan is under older rules and not being scanned now, oldest rules first. */
 export async function staleBoardSubjects(db: SqlExecutor, rules = SCORE_RULES, limit = BOARD_REFRESH_CONCURRENCY, since: string | null = freshSince()): Promise<string[]> {
@@ -41,6 +44,16 @@ export async function runningScans(db: SqlExecutor): Promise<number> {
   return rows[0]?.n ?? 0;
 }
 
+/** Repeat scans started in the last 24 hours, whoever started them: no column marks a background rescan, so all count. */
+export async function repeatScansToday(db: SqlExecutor): Promise<number> {
+  const rows = await db.query<{ n: number }>(
+    `select count(*)::int as n from v2.scan_runs r
+      where r.started_at > now() - interval '24 hours'
+        and exists (select 1 from v2.scan_runs e where e.subject = r.subject and e.started_at < r.started_at)`,
+  );
+  return rows[0]?.n ?? 0;
+}
+
 /** A board subject ("owner/repo" or "npm:name") as a scan target at its current version. */
 export function targetForSubject(subject: string): ScanTarget | null {
   if (subject.startsWith("npm:")) {
@@ -51,7 +64,7 @@ export function targetForSubject(subject: string): ScanTarget | null {
   return m ? { kind: "github", owner: m[1]!, repo: m[2]! } : null;
 }
 
-/** How many stale targets this read may start: up to the concurrency limit, minus what is already running. */
-export function refreshSlots(running: number): number {
-  return Math.max(0, BOARD_REFRESH_CONCURRENCY - running);
+/** How many stale targets this read may start: within the concurrency limit and what is left of the day. */
+export function refreshSlots(running: number, repeatsToday: number): number {
+  return Math.max(0, Math.min(BOARD_REFRESH_CONCURRENCY - running, BOARD_REFRESH_DAILY_MAX - repeatsToday));
 }

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.AIdhirajSingh/clauderabbit",
+  "title": "ClaudeRabbit",
+  "description": "Scan a public GitHub repo or npm package in a sandbox and get a 0-100 safety score with evidence.",
+  "version": "2.0.0",
+  "websiteUrl": "https://clauderabbit.in/",
+  "repository": { "url": "https://github.com/AIdhirajSingh/clauderabbit", "source": "github" },
+  "remotes": [{ "type": "streamable-http", "url": "https://clauderabbit.in/mcp" }]
+}

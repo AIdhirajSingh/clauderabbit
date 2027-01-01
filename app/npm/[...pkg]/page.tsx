@@ -21,6 +21,8 @@ import { packageName } from "./package-name";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:2311";
 const NPM_OWNER = "npm";
+/** A catch-all route cannot hold its own opengraph-image file, so npm reports share the site image. */
+const SHARE_IMAGE = { url: "/opengraph-image.png", width: 1200, height: 630 };
 
 interface RouteParams {
   params: Promise<{ pkg: string[] }>;
@@ -33,7 +35,7 @@ const getReport = cache((pkg: string): Promise<V2Report | null> => latestV2Repor
 export async function generateMetadata({ params }: RouteParams): Promise<Metadata> {
   const name = packageName((await params).pkg);
   const report = await getReport(name);
-  const title = `${name} · ClaudeRabbit security report`;
+  const title = `${name} (npm) · ClaudeRabbit security report`;
   const description = report
     ? reportDescription(`${name} (npm)`, report.payload)
     : `Security report for the npm package ${name}. ClaudeRabbit reads the code and runs it in a throwaway sandbox to return a 0–100 score with the evidence.`;
@@ -43,8 +45,8 @@ export async function generateMetadata({ params }: RouteParams): Promise<Metadat
     description,
     alternates: { canonical: url },
     robots: report ? { index: true, follow: true } : { index: false, follow: true },
-    openGraph: { title, description, url, siteName: "ClaudeRabbit", type: "article" },
-    twitter: { card: "summary_large_image", title, description },
+    openGraph: { title, description, url, siteName: "ClaudeRabbit", type: "article", images: [SHARE_IMAGE] },
+    twitter: { card: "summary_large_image", title, description, images: [SHARE_IMAGE.url] },
   };
 }
 
@@ -74,6 +76,7 @@ export default async function NpmReportPage({ params }: RouteParams) {
       <Header />
       <ReportV4
         report={report}
+        projectName={name}
         sourceLabel={`npmjs.com/package/${name}`}
         ad={ADS_ENABLED ? webAdFor({ kind: "npm", name }) : null}
         newScanHref="/app"

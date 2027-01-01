@@ -106,6 +106,8 @@ const JEV_LABEL: Record<string, string> = { "jev.install": "Install check", "jev
 export interface ReportV4Props {
   report: V2Report;
   /** Shown above the score: github.com/owner/repo or npmjs.com/package/name. */
+  /** The repository ("owner/repo") or npm package name: the page heading. */
+  projectName: string;
   sourceLabel: string;
   /** The ad for the slots when ADS_ENABLED; ignored otherwise. */
   ad: WebAd | null;
@@ -113,7 +115,7 @@ export interface ReportV4Props {
   newScanHref: string;
 }
 
-export function ReportV4({ report, sourceLabel, ad, newScanHref }: ReportV4Props) {
+export function ReportV4({ report, projectName, sourceLabel, ad, newScanHref }: ReportV4Props) {
   const p = report.payload;
   const tone = toneOf(p.verdict);
   const ev = report.events;
@@ -182,12 +184,11 @@ export function ReportV4({ report, sourceLabel, ad, newScanHref }: ReportV4Props
   const head = (
     <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "28px 36px", paddingBottom: 36, borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
       <div style={{ flex: "999 1 440px", minWidth: 0 }}>
-        <div className="mono dim" style={{ fontSize: 13, overflowWrap: "anywhere" }}>{sourceLabel}{short ? ` · ${short}` : ""}</div>
+        <h1 style={{ margin: 0, fontSize: "clamp(22px,2.4vw,30px)", fontWeight: 500, letterSpacing: "-0.03em", lineHeight: 1.15, overflowWrap: "anywhere" }}>{projectName}</h1>
+        <div className="mono dim" style={{ marginTop: 8, fontSize: 13, overflowWrap: "anywhere" }}>{sourceLabel}{short ? ` · ${short}` : ""}</div>
         <div style={{ marginTop: 10, display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "4px 16px" }}>
-          <h1 style={{ margin: 0, display: "contents" }}>
             <span className={`ga ${BAND_GA[p.band]}`} style={{ fontSize: "clamp(64px,7vw,96px)", fontWeight: 400, letterSpacing: "-0.05em", lineHeight: 1.05 }}>{p.score}</span>
             <span className="dim" style={{ fontSize: 20 }}>/ 100</span>
-          </h1>
           <span className={`pill ${TONE_PILL[tone]}`} style={{ height: 28, padding: "0 12px", fontSize: 14 }}>{p.verdict}</span>
           {p.partial ? <span className="pill p-warn" style={{ height: 28, padding: "0 12px", fontSize: 14 }}>Partial run</span> : null}
         </div>

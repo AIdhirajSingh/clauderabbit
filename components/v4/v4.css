@@ -84,3 +84,7 @@ a{color:inherit;text-decoration:none}
 .rcol{flex:none;width:360px;display:flex;flex-direction:column;gap:16px;min-height:0}
 @media (max-width:1280px){.side{display:none}}
 @media (max-width:900px){.sw{padding:16px}.cols{flex-direction:column}.rcol{width:auto}}
+/* Phones: the board fits the screen (name, score, verdict) and the website's top bar stays inside it. */
+@media (max-width:640px){.board-rows{min-width:0!important}.board-rows .row{grid-template-columns:minmax(0,1fr) 32px auto!important;gap:12px!important;padding:14px 16px!important}.board-rows .row time{display:none}}
+@media (max-width:400px){.gate-top>div{gap:8px!important;padding:0 14px!important}.gate-top .navlink{padding:8px 6px}.gate-top .btn-sm{padding:0 12px}}
+@media (max-width:350px){.gate-top .navlink{display:none}}

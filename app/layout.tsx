@@ -122,6 +122,7 @@ const SITE_JSON_LD = JSON.stringify([
     applicationCategory: "SecurityApplication",
     operatingSystem: "Web, macOS, Linux, Windows",
     description: "Open-source supply-chain security scanner: it installs and runs a GitHub repo or npm package in a disposable, isolated VM and returns a 0 to 100 safety score with the evidence.",
+    disambiguatingDescription: "ClaudeRabbit is made by MindNdata and is not related to CodeRabbit.",
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
     license: "https://opensource.org/licenses/MIT",
     codeRepository: "https://github.com/AIdhirajSingh/clauderabbit",
@@ -132,6 +133,8 @@ const SITE_JSON_LD = JSON.stringify([
     name: "ClaudeRabbit",
     url: siteUrl,
     logo: `${siteUrl}/icon.svg`,
+    email: "support@clauderabbit.in",
+    parentOrganization: { "@type": "Organization", "@id": "https://mindndata.com/#organization", name: "MindNdata AInnovations Pvt. Ltd.", url: "https://mindndata.com/" },
     sameAs: ["https://github.com/AIdhirajSingh/clauderabbit", "https://www.npmjs.com/package/clauderabbit"],
   },
 ]).replace(/</g, "\\u003c");

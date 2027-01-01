@@ -2,13 +2,13 @@
  * GET /api/board?filter=<All|Malicious|High risk|Caution|Low risk>&offset=<n>
  * The danger board: one row per target, most dangerous first, paginated. After the
  * response, targets whose shown scan is under older scoring rules are rescanned in
- * the background (lib/server/board-refresh.ts), at most 5 scans running at once.
+ * the background (lib/server/board-refresh.ts), at most 2 running at once and 10 repeat scans a day.
  */
 
 import { after } from "next/server";
 import { createV2Store } from "@/lib/engine/store";
 import { executeScan, serverConfig } from "@/lib/server/scan-service";
-import { refreshSlots, runningScans, staleBoardSubjects, targetForSubject } from "@/lib/server/board-refresh";
+import { refreshSlots, repeatScansToday, runningScans, staleBoardSubjects, targetForSubject } from "@/lib/server/board-refresh";
 import { listBoard } from "@/lib/server/board-v2";
 import { BOARD_FILTERS, type BoardFilter } from "@/lib/cr/verdict";
 
@@ -30,7 +30,7 @@ export async function GET(req: Request): Promise<Response> {
     try {
       after(async () => {
         try {
-          const slots = refreshSlots(await runningScans(store.db));
+          const slots = refreshSlots(await runningScans(store.db), await repeatScansToday(store.db));
           if (slots === 0) return;
           const subjects = await staleBoardSubjects(store.db, undefined, slots);
           const ctx = { config, store, identity: null, caller: { surface: "web" as const, userId: null, ip: null, deviceId: null, operator: false } };

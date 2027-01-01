@@ -32,7 +32,7 @@ const getReport = cache((owner: string, repo: string): Promise<V2Report | null> 
 export async function generateMetadata({ params }: RouteParams): Promise<Metadata> {
   const { owner, repo } = await params;
   const report = await getReport(owner, repo);
-  const title = `${repo} · ClaudeRabbit security report`;
+  const title = `${owner}/${repo} · ClaudeRabbit security report`;
   const description = report
     ? reportDescription(`${owner}/${repo}`, report.payload)
     : `Security report for ${owner}/${repo}. ClaudeRabbit reads the code and runs it in a throwaway sandbox to return a 0–100 score with the evidence.`;
@@ -74,6 +74,7 @@ export default async function ReportPage({ params }: RouteParams) {
       <Header />
       <ReportV4
         report={report}
+        projectName={`${owner}/${repo}`}
         sourceLabel={`github.com/${owner}/${repo}`}
         ad={ADS_ENABLED ? webAdFor({ kind: "github", name: `${owner}/${repo}` }) : null}
         newScanHref="/app"

@@ -128,7 +128,7 @@ export function Footer() {
           </a>
         </nav>
         <div className={s.bottom}>
-          <span className={s.copy}>© 2026 MindNdata AInnovations Pvt. Ltd. All rights reserved.</span>
+          <span className={s.copy}>© 2027 MindNdata AInnovations Pvt. Ltd. All rights reserved.</span>
           <div className={s.contact}>
             <a href="mailto:support@clauderabbit.in" className={s.flink}>
               support@clauderabbit.in

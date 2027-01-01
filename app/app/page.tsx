@@ -12,8 +12,8 @@ export const metadata: Metadata = {
   title: { absolute: TITLE },
   description: DESCRIPTION,
   alternates: { canonical: "/app" },
-  openGraph: { title: TITLE, description: DESCRIPTION, url: "/app", type: "website", siteName: "ClaudeRabbit" },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
+  openGraph: { title: TITLE, description: DESCRIPTION, url: "/app", type: "website", siteName: "ClaudeRabbit", images: [{ url: "/opengraph-image.png", width: 1200, height: 630 }] },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: ["/opengraph-image.png"] },
 };
 
 /** The danger board's first page, read on the server so the page paints with its rows; null when the read fails. */

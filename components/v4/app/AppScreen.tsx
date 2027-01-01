@@ -282,7 +282,7 @@ export function AppScreen({ initial = null }: { initial?: { rows: Row[]; next: n
               <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13 }} className="dim"><span className="live" aria-hidden="true" style={{ width: 7, height: 7, borderRadius: "50%", background: "#3DD68C" }} />Live</span>
             </div>
             <div style={{ overflowX: "auto" }}>
-              <div style={{ minWidth: 560 }} aria-busy={rows === null && !loadErr}>
+              <div className="board-rows" style={{ minWidth: 560 }} aria-busy={rows === null && !loadErr}>
                 {rows === null && !loadErr && <div className="faint" style={{ ...ROW_STYLE, display: "block", fontSize: 13 }}>Loading the board…</div>}
                 {loadErr && rows === null && (
                   <div className="dim" style={{ ...ROW_STYLE, display: "flex", fontSize: 13, gap: 12 }}>

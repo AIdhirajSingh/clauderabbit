@@ -1,0 +1,39 @@
+# ClaudeRabbit
+
+> ClaudeRabbit is a security audit tool that scans open-source repositories and npm packages to
+> protect the developer and builder community from malware. It is live, free and open source.
+
+Website: https://clauderabbit.in/
+Made by: MindNdata AInnovations Pvt. Ltd., India (https://mindndata.com/). Not related to CodeRabbit.
+Contact: support@clauderabbit.in
+Source: https://github.com/AIdhirajSingh/clauderabbit (MIT licence)
+Price: free, supported by advertising. No account needed to scan.
+
+## What it does
+
+Give it a public GitHub repository or an npm package. It installs and runs the code in a fresh,
+disposable virtual machine, answers every outbound call with a fake reply and records it, reads the
+code with static scanners, and returns a 0 to 100 score with the evidence behind every point taken
+off. The owner's reputation is shown separately. It never says only "safe": each report also lists
+what was not verified.
+
+## Use it from an AI agent
+
+- Remote MCP server: https://clauderabbit.in/mcp (Streamable HTTP, no sign-in). One tool, `scan`:
+  pass `owner` and `repo` for GitHub, or `package` and an optional `version` for npm.
+- Terminal: `npm install -g clauderabbit`, then `clauderabbit scan expressjs/express`.
+- Claude Desktop: `clauderabbit mcp install`.
+- Limits without an account: 10 fresh scans an hour and 30 a day for each address. Stored reports
+  return at once and never count.
+
+## Read a report
+
+- GitHub: https://clauderabbit.in/<owner>/<repo>, for example https://clauderabbit.in/expressjs/express
+- npm: https://clauderabbit.in/npm/<package>, for example https://clauderabbit.in/npm/axios
+- All public reports: https://clauderabbit.in/sitemap.xml
+
+## Pages
+
+- [Scan](https://clauderabbit.in/app)
+- [Privacy Policy](https://clauderabbit.in/privacy)
+- [Terms of Service](https://clauderabbit.in/terms)

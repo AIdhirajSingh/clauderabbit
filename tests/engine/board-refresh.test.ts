@@ -1,13 +1,13 @@
 /**
  * The board keeps itself on the current scoring rules: targets whose shown scan is
  * under older rules are found (oldest first), never a fixture, never one already
- * being scanned, at most 5 scans running at once.
+ * being scanned, at most 2 scans running at once and 10 repeat scans a day.
  */
 
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
-import { BOARD_REFRESH_CONCURRENCY, refreshSlots, runningScans, staleBoardSubjects, targetForSubject } from "../../lib/server/board-refresh.ts";
+import { BOARD_REFRESH_CONCURRENCY, BOARD_REFRESH_DAILY_MAX, refreshSlots, repeatScansToday, runningScans, staleBoardSubjects, targetForSubject } from "../../lib/server/board-refresh.ts";
 import { openV2Database, type V2Database } from "../support/pglite-v2.ts";
 
 let v2: V2Database;
@@ -44,14 +44,23 @@ test("stale board targets: older rules only, oldest first, no fixture, none alre
   assert.equal(await runningScans(v2.server), 1);
 });
 
-test("at most 5 scans at once, and subjects map to current-version targets", () => {
-  assert.equal(BOARD_REFRESH_CONCURRENCY, 5);
-  assert.equal(refreshSlots(0), 5);
-  assert.equal(refreshSlots(3), 2);
-  assert.equal(refreshSlots(9), 0);
+test("at most 2 scans at once and 10 repeat scans a day, and subjects map to current-version targets", () => {
+  assert.equal(BOARD_REFRESH_CONCURRENCY, 2);
+  assert.equal(BOARD_REFRESH_DAILY_MAX, 10);
+  assert.equal(refreshSlots(0, 0), 2);
+  assert.equal(refreshSlots(1, 0), 1);
+  assert.equal(refreshSlots(9, 0), 0);
+  assert.equal(refreshSlots(0, 9), 1);
+  assert.equal(refreshSlots(0, 10), 0);
   assert.deepEqual(targetForSubject("npm:@scope/pkg"), { kind: "npm", name: "@scope/pkg" });
   assert.deepEqual(targetForSubject("supabase/supabase"), { kind: "github", owner: "supabase", repo: "supabase" });
   assert.equal(targetForSubject("tarball:x; rm -rf /"), null);
+});
+
+test("repeat scans of the last 24 hours are counted, first scans are not", async () => {
+  const before = await repeatScansToday(v2.server);
+  await v2.pg.query("insert into v2.scan_runs (id, target_kind, subject, commit_sha, status, started_at) values ($1::uuid, 'github', 'rep/eat', 'a1', 'done', now() - interval '3 days'), ($2::uuid, 'github', 'rep/eat', 'a2', 'done', now() - interval '1 hour'), ($3::uuid, 'github', 'new/one', 'b1', 'done', now() - interval '1 hour')", [randomUUID(), randomUUID(), randomUUID()]);
+  assert.equal(await repeatScansToday(v2.server), before + 1);
 });
 
 test("CR_FRESH_SINCE: runs before the production launch are stale on the board and never a cache hit", async () => {
