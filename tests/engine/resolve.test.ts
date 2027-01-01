@@ -95,7 +95,13 @@ test("a hung request is cut at the deadline as a timeout", async () => {
         new Promise<Response>((_, reject) => init?.signal?.addEventListener("abort", () => reject(new Error("aborted")))),
     },
   ]);
-  await assert.rejects(resolveGithub({ owner: "octo", repo: "cat" }, { fetch: hang.fetch, token: null, timeoutMs: 20 }), isCode("timeout"));
+  // The deadline timer is unref'd and a real request's socket would keep the process alive; the fake has no socket.
+  const alive = setInterval(() => {}, 1_000);
+  try {
+    await assert.rejects(resolveGithub({ owner: "octo", repo: "cat" }, { fetch: hang.fetch, token: null, timeoutMs: 20 }), isCode("timeout"));
+  } finally {
+    clearInterval(alive);
+  }
 });
 
 test("parseNpmTarget handles scopes, versions, npm: and npmjs URLs", () => {

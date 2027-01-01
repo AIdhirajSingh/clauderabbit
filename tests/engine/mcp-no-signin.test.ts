@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { HEAD, POST } from "../../app/mcp/route.ts";
+import { DELETE, GET, HEAD, POST } from "../../app/mcp/route.ts";
 import { GET as wellKnownGet } from "../../app/.well-known/[...path]/route.ts";
 
 const BASE_ENV = {
@@ -45,6 +45,22 @@ test("/mcp needs no sign-in: tools/list with no token answers 200, never a 401 o
     assert.deepEqual(body.result.tools.map((t) => t.name), ["scan"]);
     const head = await HEAD();
     assert.equal(head.status, 200);
+  });
+});
+
+test("a GET or DELETE on /mcp is answered at once with 405, never an open stream that runs to the 300 s function limit", async () => {
+  await withEnv(BASE_ENV, async () => {
+    for (const [method, handler] of [["GET", GET], ["DELETE", DELETE]] as const) {
+      for (const accept of ["text/event-stream", "application/json, text/event-stream", "text/html"]) {
+        const res = await (handler as (r: Request) => Promise<Response>)(new Request("https://clauderabbit.in/mcp", { method, headers: { Accept: accept } }));
+        assert.equal(res.status, 405, `${method} ${accept}`);
+        assert.equal(res.headers.get("allow"), "POST, HEAD");
+        // The body ends: a stream left open would hang here.
+        const body = await Promise.race([res.text(), new Promise<null>((r) => setTimeout(() => r(null), 1_000))]);
+        assert.ok(body !== null, `${method} ${accept}: the body never ended`);
+        assert.equal((JSON.parse(body) as { jsonrpc: string }).jsonrpc, "2.0");
+      }
+    }
   });
 });
 

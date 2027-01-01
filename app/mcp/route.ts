@@ -17,6 +17,7 @@ import { createV2Store, type V2Store } from "@/lib/engine/store";
 import { finalLineStructured, finalLineText } from "@/lib/server/report-text";
 import { invalidateReport } from "@/lib/server/report-cache";
 import { adForSurface, callerFrom, executeScan, missingServerKeys, rateLimitFor, serverConfig, type FinalLine } from "@/lib/server/scan-service";
+import { ANSWER_BY_MS, answerBy } from "./answer-by";
 import { resolveMcpScanTarget, scanInputShape } from "./scan-target";
 
 export const runtime = "nodejs";
@@ -25,6 +26,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 function buildServer(req: Request, store: V2Store): McpServer {
+  const startedAt = Date.now();
   const server = new McpServer({ name: "clauderabbit-mcp-remote", version: "2.0.0" });
 
   server.registerTool(
@@ -53,7 +55,11 @@ function buildServer(req: Request, store: V2Store): McpServer {
         final = { type: "error", code: "rate_limited", message: `too many scans from this source; retry in ${rl.retryAfter} s`, run_id: null, ad: adForSurface(config, "mcp-remote", target), retryAfter: rl.retryAfter };
       } else {
         try {
-          final = await executeScan(ctx, target, false, { signal: req.signal, onPersisted: ({ ownerLogin, repoName }) => invalidateReport(ownerLogin, repoName) });
+          final = await answerBy<FinalLine>(
+            executeScan(ctx, target, false, { signal: req.signal, onPersisted: ({ ownerLogin, repoName }) => invalidateReport(ownerLogin, repoName) }),
+            startedAt + ANSWER_BY_MS,
+            () => ({ type: "error", code: "timeout", message: "the scan did not finish inside this request's time limit, so there is no result yet; ask again in a minute", run_id: null, ad: adForSurface(config, "mcp-remote", target) }),
+          );
         } catch (err) {
           final = { type: "error", code: err instanceof EngineError ? err.code : "internal", message: err instanceof Error ? err.message.slice(0, 500) : "scan failed", run_id: null, ad: adForSurface(config, "mcp-remote", target) };
         }
@@ -91,7 +97,7 @@ async function handle(req: Request): Promise<Response> {
 
   let body: unknown;
   try {
-    body = req.method === "POST" ? await req.json() : undefined;
+    body = await req.json();
   } catch {
     return new Response(JSON.stringify({ error: "invalid JSON body" }), {
       status: 400,
@@ -104,19 +110,31 @@ async function handle(req: Request): Promise<Response> {
   // background stream left to tear down), and this is a stateless,
   // one-request-per-invocation serverless function anyway — the process
   // itself is recycled after the response is sent.
-  return transport.handleRequest(req, body !== undefined ? { parsedBody: body } : undefined);
-}
-
-export async function GET(req: Request): Promise<Response> {
-  return handle(req);
+  return transport.handleRequest(req, { parsedBody: body });
 }
 
 export async function POST(req: Request): Promise<Response> {
   return handle(req);
 }
 
-export async function DELETE(req: Request): Promise<Response> {
-  return handle(req);
+/**
+ * GET would open a server-to-client event stream and DELETE would end a session. This server is stateless and never
+ * pushes, so it has neither: the MCP spec's answer is 405. Handing a GET to the transport instead opens a stream
+ * nothing ever closes, which held the function until Vercel stopped it at 300 s.
+ */
+function methodNotAllowed(): Response {
+  return new Response(
+    JSON.stringify({ jsonrpc: "2.0", error: { code: -32000, message: "Method not allowed. This is the ClaudeRabbit MCP endpoint: add this address to an MCP client, which talks to it with POST." }, id: null }),
+    { status: 405, headers: { "Content-Type": "application/json", Allow: "POST, HEAD", "Cache-Control": "no-store" } },
+  );
+}
+
+export async function GET(): Promise<Response> {
+  return methodNotAllowed();
+}
+
+export async function DELETE(): Promise<Response> {
+  return methodNotAllowed();
 }
 
 /** Protocol discovery: some clients HEAD the endpoint before ever POSTing. No sign-in is needed. */
