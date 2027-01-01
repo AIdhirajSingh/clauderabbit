@@ -132,7 +132,7 @@ test("preview + key: detonation and analysis VMs start together, run the real sc
   assert.equal(body.run_id, "ops-smoke-t1");
   assert.deepEqual(p.created.map((c) => [c.purpose, c.network]).sort(), [["analyze", "none"], ["detonate", "registry-only"]]);
   assert.ok(p.commands.includes(`bash ${SMOKE_SCRIPT}`));
-  assert.ok(p.commands.includes("bash /opt/cr/bin/cr-analyze.sh"));
+  assert.ok(p.commands.some((c) => c.endsWith("bash /opt/cr/bin/cr-analyze.sh")));
   assert.ok(p.overlaps.includes("analyze saw detonate") && p.overlaps.includes("detonate saw analyze"), p.overlaps.join(","));
   assert.deepEqual(p.killed.sort(), ["analyze", "detonate"]);
   assert.equal(p.live.size, 0);

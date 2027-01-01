@@ -77,6 +77,18 @@ export async function runAnalysisOn(vm: BootedSandbox, input: AnalysisInput, hoo
 }
 
 /**
+ * The harness command, in an empty network namespace. The scanners need no network, and the VM drops every packet, so a
+ * tool that tries one waits for an answer that never comes: GuardDog refreshes its popular-package lists once they are
+ * 30 days old, with no time limit, and was killed with no output in every scan after that. With no interface at all the
+ * attempt fails at once and the tool carries on with the lists it has. Where a namespace cannot be made, the harness
+ * runs as it is.
+ */
+export function analyzeCommand(dirs: { srcDir?: string; outDir?: string } = {}, script = ANALYZE_SCRIPT): string {
+  const env = `${dirs.outDir ? `CR_ANALYZE_OUT='${dirs.outDir}' ` : ""}${dirs.srcDir ? `CR_ANALYZE_SRC='${dirs.srcDir}' ` : ""}`;
+  return `${env}$(unshare --net true 2>/dev/null && echo unshare --net) bash ${script}`;
+}
+
+/**
  * The scanners on an open session, without killing it. In the one-VM scan
  * (vmfetch.ts) they run in the detonation VM before any repo code, on the tree
  * already extracted at `srcDir`, writing to `outDir`.
@@ -94,8 +106,7 @@ export async function analyzeOnSession(
       ...(input.prefetched || input.srcDir || !input.files ? [] : [s.writeFile("/root/in/src.tgz", packFiles(input.files))]),
       s.writeFile("/root/in/analyze.json", JSON.stringify({ ecosystems: input.ecosystems, tool_timeout_s: toolTimeoutS })),
     ]);
-    const env = `${input.outDir ? `CR_ANALYZE_OUT='${input.outDir}' ` : ""}${input.srcDir ? `CR_ANALYZE_SRC='${input.srcDir}' ` : ""}`;
-    const run = await s.run(`${env}bash ${ANALYZE_SCRIPT}`, { timeoutMs: input.commandTimeoutMs });
+    const run = await s.run(analyzeCommand(input), { timeoutMs: input.commandTimeoutMs });
     const errors: string[] = [];
     if (run.exitCode !== 0) errors.push(`cr-analyze.sh exited ${run.exitCode}: ${run.stderr.slice(-400)}`);
     // Every output file in one parallel round of reads (each read is a round trip to the VM).

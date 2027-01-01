@@ -1,10 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseTarball } from "../../lib/engine/archive.ts";
 import { makeCanaries } from "../../lib/engine/forensics/capture.ts";
-import { runAnalysis } from "../../lib/engine/sandbox/analyze.ts";
+import { analyzeCommand, runAnalysis } from "../../lib/engine/sandbox/analyze.ts";
 import { detonate, EXIT_NOT_CONTAINED, GO_FILE, SALVAGE_ARCHIVE } from "../../lib/engine/sandbox/detonate.ts";
 import { e2bCreateOptions } from "../../lib/engine/sandbox/e2b.ts";
 import { packFiles } from "../../lib/engine/sandbox/pack.ts";
@@ -122,6 +124,34 @@ test("runAnalysis parses each tool's real output shape and reports coverage", as
   assert.equal(r2.complete, false);
   assert.ok(r2.errors.some((e) => e.startsWith("yara:")));
   assert.ok(r2.errors.some((e) => e.startsWith("guarddog-pypi:")));
+});
+
+test("the scanners run with no network of their own: a lookup fails at once instead of hanging until the tool limit", (t) => {
+  const canUnshare = spawnSync("unshare", ["--net", "true"]).status === 0;
+  if (!canUnshare) return t.skip("needs root and a kernel with network namespaces, as in the VM");
+  const dir = mkdtempSync(join(tmpdir(), "cr-analyze-"));
+  try {
+    // Stands in for cr-analyze.sh: prints the network interfaces it sees and the directories it was given.
+    const script = join(dir, "probe.sh");
+    writeFileSync(script, 'tail -n +3 /proc/net/dev | cut -d: -f1 | tr -d " " | sort | tr "\\n" " "; echo "|$CR_ANALYZE_SRC|$CR_ANALYZE_OUT"; exit 7\n');
+    const r = spawnSync("bash", ["-c", analyzeCommand({ srcDir: "/a b/src", outDir: "/o" }, script)], { encoding: "utf8" });
+    assert.equal(r.stdout.trim(), "lo |/a b/src|/o", "only the loopback interface, and both directories passed through");
+    assert.equal(r.status, 7, "the harness's own exit code comes back");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("where a network namespace cannot be made, the scanners still run", () => {
+  const dir = mkdtempSync(join(tmpdir(), "cr-analyze-"));
+  try {
+    writeFileSync(join(dir, "unshare"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+    writeFileSync(join(dir, "probe.sh"), 'echo "ran $CR_ANALYZE_OUT"\n');
+    const out = execFileSync("bash", ["-c", analyzeCommand({ outDir: "/o" }, join(dir, "probe.sh"))], { encoding: "utf8", env: { ...process.env, PATH: `${dir}:${process.env.PATH}` } });
+    assert.equal(out.trim(), "ran /o");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("detonate writes per-run inputs as root, parses the bundle, and kills the VM", async () => {
