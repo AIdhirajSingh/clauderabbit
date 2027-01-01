@@ -70,7 +70,7 @@ $ npx -y clauderabbit@0.1.8 version
 EXIT=0
 
 $ ls ~/.clauderabbit/
-ls: /Users/adhirajsingh/.clauderabbit/: No such file or directory
+ls: /Users/<user>/.clauderabbit/: No such file or directory
 
 $ BROWSER=echo perl -e 'alarm 25; exec @ARGV' npx -y clauderabbit@0.1.8 scan https://github.com/jonschlinkert/is-odd </dev/null
 Not signed in — starting sign-in…

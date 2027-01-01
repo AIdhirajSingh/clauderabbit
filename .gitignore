@@ -71,3 +71,10 @@ ClaudeRabbit Claude Design.zip
 
 # scan runner bundle (scripts/build-runner.mjs)
 lib/server/runner-bundle.generated.mjs
+
+# Node crash and diagnostic files: they hold the machine's environment variables, paths and network details
+report.*.json
+*.heapsnapshot
+*.heapprofile
+*.cpuprofile
+core.[0-9]*

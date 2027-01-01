@@ -60,15 +60,15 @@ Sign-in was recorded and not attempted.
 ### GCP remaining credit, 30-day burn, run-out date, cost per service: UNKNOWN
 
 ```
-Built-in browser navigate https://console.cloud.google.com/billing/01CE66-086F73-F3E45C/credits
+Built-in browser navigate https://console.cloud.google.com/billing/<billing account>/credits
 get_page_text:
-URL: https://accounts.google.com/v3/signin/identifier?continue=https://console.cloud.google.com/billing/01CE66-086F73-F3E45C/credits&...&service=cloudconsole...
+URL: https://accounts.google.com/v3/signin/identifier?continue=https://console.cloud.google.com/billing/<billing account>/credits&...&service=cloudconsole...
 Sign in
 to continue to Google Cloud Platform
 Email or phone
 ```
 
-The built-in browser holds no Google session, so the credits page and the reports page (`/billing/01CE66-086F73-F3E45C/reports?project=gen-lang-client-0062239756`, same account, same sign-in wall) are unreadable from it. Step 1 already measured both programmatic routes closed (Budget API `SERVICE_DISABLED`, BigQuery API disabled), and enabling either is a config change outside this step.
+The built-in browser holds no Google session, so the credits page and the reports page (`/billing/<billing account>/reports?project=gen-lang-client-0062239756`, same account, same sign-in wall) are unreadable from it. Step 1 already measured both programmatic routes closed (Budget API `SERVICE_DISABLED`, BigQuery API disabled), and enabling either is a config change outside this step.
 
 | Item | Status |
 |---|---|
@@ -89,7 +89,7 @@ run_out_date     = 2026-10-16 + floor(remaining_credit_INR / burn_INR_per_day) d
 
 Each remaining UNKNOWN needs one of these, all owned by the chairman:
 
-1. GCP: open `console.cloud.google.com/billing/01CE66-086F73-F3E45C/credits` and `/reports` (group by service, last 30 days) in a browser already signed in as the billing account owner, or sign the built-in browser in. Reading needs no API enablement.
+1. GCP: open `console.cloud.google.com/billing/<billing account>/credits` and `/reports` (group by service, last 30 days) in a browser already signed in as the billing account owner, or sign the built-in browser in. Reading needs no API enablement.
 2. Supabase: open `supabase.com/dashboard/org/jnahpffanbkulssznima/billing` signed in, or reconnect the Supabase MCP with access to the ClaudeRabbit org so `get_organization` returns the plan.
 
 ### Summary

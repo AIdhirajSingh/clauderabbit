@@ -175,7 +175,7 @@ test("POST /api/scan on the runner path: a missing npm package ends not_found wi
   const { POST } = await import("../../app/api/scan/route.ts");
   const saved: Record<string, string | undefined> = {};
   // The operator key skips the burst limiter, whose database is a placeholder with no listener here.
-  const operatorKey = "test-operator-key-placeholder-0123456789";
+  const operatorKey = "test-operator-key-placeholder-0123456789"; // gitleaks:allow (a made-up value)
   const env: Record<string, string | undefined> = { ...ENV, VERCEL_ENV: "preview", CR_SCAN_RUNNER: undefined, CR_OPERATOR_KEY: operatorKey };
   for (const [k, v] of Object.entries(env)) {
     saved[k] = process.env[k];

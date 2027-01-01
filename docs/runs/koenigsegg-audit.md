@@ -49,9 +49,9 @@ $ gcloud projects list --format="value(projectId,name)"
 gen-lang-client-0062239756	ClaudeRabbit
 ...
 $ gcloud billing projects describe gen-lang-client-0062239756
-billingAccountName: billingAccounts/01CE66-086F73-F3E45C
+billingAccountName: billingAccounts/<billing account>
 billingEnabled: true
-$ gcloud billing accounts describe 01CE66-086F73-F3E45C
+$ gcloud billing accounts describe <billing account>
 currencyCode: INR
 displayName: My Billing Account
 open: true
@@ -81,8 +81,8 @@ No billing data source is readable from this laptop.
 | BigQuery billing export | `bigquery.googleapis.com` disabled on the ClaudeRabbit project, so no export dataset exists there |
 
 ```
-$ gcloud billing budgets list --billing-account=01CE66-086F73-F3E45C --billing-project=gen-lang-client-0062239756 --quiet
-ERROR: (gcloud.billing.budgets.list) [manishpratapsingh@gmail.com] does not have permission to access billingAccounts instance [01CE66-086F73-F3E45C] (or it may not exist): Cloud Billing Budget API has not been used in project gen-lang-client-0062239756 before or it is disabled.
+$ gcloud billing budgets list --billing-account=<billing account> --billing-project=gen-lang-client-0062239756 --quiet
+ERROR: (gcloud.billing.budgets.list) [<owner email>] does not have permission to access billingAccounts instance [<billing account>] (or it may not exist): Cloud Billing Budget API has not been used in project gen-lang-client-0062239756 before or it is disabled.
   reason: SERVICE_DISABLED
 
 $ bq ls --project_id gen-lang-client-0062239756
@@ -156,7 +156,7 @@ $ python3 -c "print(0.008376*730, 0.04*10, 0.005*730, 0.008376*730+0.4+0.005*730
 6.1144799999999995 0.4 3.65 10.16448
 ```
 
-Free-tier offset: the Compute Engine free tier covers one non-preemptible e2-micro in us-central1 (730 h) and 30 GB-month of standard PD per billing account. The VM is e2-micro, STANDARD provisioning, in us-central1-a, on a 10 GB pd-standard disk, so it qualifies on every measured attribute. If it is the only e2-micro in us-central1/us-west1/us-east1 on billing account `01CE66-086F73-F3E45C`, its billed idle cost is $3.65/month (the external IPv4 alone). The other projects on that billing account were not enumerated for e2-micro instances in this session, so whether the free-tier slot belongs to this VM is UNKNOWN; the billed range is $3.65 to $10.16 per month.
+Free-tier offset: the Compute Engine free tier covers one non-preemptible e2-micro in us-central1 (730 h) and 30 GB-month of standard PD per billing account. The VM is e2-micro, STANDARD provisioning, in us-central1-a, on a 10 GB pd-standard disk, so it qualifies on every measured attribute. If it is the only e2-micro in us-central1/us-west1/us-east1 on billing account `<billing account>`, its billed idle cost is $3.65/month (the external IPv4 alone). The other projects on that billing account were not enumerated for e2-micro instances in this session, so whether the free-tier slot belongs to this VM is UNKNOWN; the billed range is $3.65 to $10.16 per month.
 
 ### Vercel: UNKNOWN
 
@@ -182,7 +182,7 @@ Note: `get_cost` returns the price of creating a new project or branch, not curr
 
 | Item | Value | Status |
 |---|---|---|
-| GCP project | gen-lang-client-0062239756, billing 01CE66-086F73-F3E45C (INR) | MEASURED |
+| GCP project | gen-lang-client-0062239756, billing <billing account> (INR) | MEASURED |
 | GCP cost per service, Oct 2026 | | UNKNOWN (Budget API and BigQuery disabled) |
 | GCP cost per service, Sep 2026 | | UNKNOWN (same) |
 | GCP remaining credit | | UNKNOWN (same) |
@@ -196,7 +196,7 @@ Note: `get_cost` returns the price of creating a new project or branch, not curr
 
 ### Access gaps to close before Phase 2 money numbers exist
 
-1. A billing viewer on `01CE66-086F73-F3E45C` reads Billing > Reports (group by service, Sep and Oct 2026) and Billing > Credits in the console, or the chairman approves enabling BigQuery billing export.
+1. A billing viewer on `<billing account>` reads Billing > Reports (group by service, Sep and Oct 2026) and Billing > Credits in the console, or the chairman approves enabling BigQuery billing export.
 2. Re-authorize the Supabase MCP connector to include the ClaudeRabbit organization `jnahpffanbkulssznima`.
 3. Read the Vercel team plan with `get_team` for `team_V0mWomgjXnBRzYX8zHSC4JQL`.
 
@@ -263,15 +263,15 @@ Sign-in was recorded and not attempted.
 ### GCP remaining credit, 30-day burn, run-out date, cost per service: UNKNOWN
 
 ```
-Built-in browser navigate https://console.cloud.google.com/billing/01CE66-086F73-F3E45C/credits
+Built-in browser navigate https://console.cloud.google.com/billing/<billing account>/credits
 get_page_text:
-URL: https://accounts.google.com/v3/signin/identifier?continue=https://console.cloud.google.com/billing/01CE66-086F73-F3E45C/credits&...&service=cloudconsole...
+URL: https://accounts.google.com/v3/signin/identifier?continue=https://console.cloud.google.com/billing/<billing account>/credits&...&service=cloudconsole...
 Sign in
 to continue to Google Cloud Platform
 Email or phone
 ```
 
-The built-in browser holds no Google session, so the credits page and the reports page (`/billing/01CE66-086F73-F3E45C/reports?project=gen-lang-client-0062239756`, same account, same sign-in wall) are unreadable from it. Step 1 already measured both programmatic routes closed (Budget API `SERVICE_DISABLED`, BigQuery API disabled), and enabling either is a config change outside this step.
+The built-in browser holds no Google session, so the credits page and the reports page (`/billing/<billing account>/reports?project=gen-lang-client-0062239756`, same account, same sign-in wall) are unreadable from it. Step 1 already measured both programmatic routes closed (Budget API `SERVICE_DISABLED`, BigQuery API disabled), and enabling either is a config change outside this step.
 
 | Item | Status |
 |---|---|
@@ -292,7 +292,7 @@ run_out_date     = 2026-10-16 + floor(remaining_credit_INR / burn_INR_per_day) d
 
 Each remaining UNKNOWN needs one of these, all owned by the chairman:
 
-1. GCP: open `console.cloud.google.com/billing/01CE66-086F73-F3E45C/credits` and `/reports` (group by service, last 30 days) in a browser already signed in as the billing account owner, or sign the built-in browser in. Reading needs no API enablement.
+1. GCP: open `console.cloud.google.com/billing/<billing account>/credits` and `/reports` (group by service, last 30 days) in a browser already signed in as the billing account owner, or sign the built-in browser in. Reading needs no API enablement.
 2. Supabase: open `supabase.com/dashboard/org/jnahpffanbkulssznima/billing` signed in, or reconnect the Supabase MCP with access to the ClaudeRabbit org so `get_organization` returns the plan.
 
 ### Summary
@@ -619,7 +619,7 @@ $ npx -y clauderabbit@0.1.8 version
 EXIT=0
 
 $ ls ~/.clauderabbit/
-ls: /Users/adhirajsingh/.clauderabbit/: No such file or directory
+ls: /Users/<user>/.clauderabbit/: No such file or directory
 
 $ BROWSER=echo perl -e 'alarm 25; exec @ARGV' npx -y clauderabbit@0.1.8 scan https://github.com/jonschlinkert/is-odd </dev/null
 Not signed in — starting sign-in…
